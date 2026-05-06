@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบเช็คชื่อคนงาน</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  background: #f2f4f7;
+  padding: 10px;
+}
+
+.container {
+  background: #fff;
+  border-radius: 20px;
+  padding: 15px;
+  max-width: 420px;
+  margin: auto;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.name {
+  font-size: 22px;
+  font-weight: bold;
+  border-bottom: 2px solid #4aa3ff;
+  width: 65%;
+}
+
+.wage input {
+  width: 80px;
+  font-size: 18px;
+  text-align: right;
+}
+
+.month-box {
+  margin-top: 10px;
+}
+
+.month-box input {
+  width: 140px;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.day {
+  padding: 10px;
+  text-align: center;
+  border-radius: 10px;
+  background: #e5e7eb;
+}
+
+.day.active {
+  background: #4aa3ff;
+  color: #fff;
+}
+
+.summary {
+  margin-top: 15px;
+  background: #f7f7f7;
+  border-radius: 15px;
+  padding: 12px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  margin: 5px 0;
+}
+
+.blue { color: #007bff; }
+.green { color: #16a34a; font-weight: bold; }
+.red { color: #ef4444; }
+
+input {
+  padding: 8px;
+  margin-top: 5px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+.nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+.btn {
+  padding: 10px;
+  border-radius: 10px;
+  background: #ddd;
+  text-align: center;
+  flex: 1;
+  margin: 3px;
+}
+
+.add {
+  background: #007bff;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app"></div>
+
+<script>
+let workers = JSON.parse(localStorage.getItem("workers")) || [
+  {name:"นายเอ", wage:400, advance:0, days:[], month:"มกราคม"}
+];
+
+let current = 0;
+
+function save() {
+  localStorage.setItem("workers", JSON.stringify(workers));
+}
+
+function render() {
+  const w = workers[current];
+
+  let daysHTML = "";
+  for(let i=1;i<=31;i++){
+    const active = w.days.includes(i) ? "active":"";
+    daysHTML += `<div class="day ${active}" onclick="toggleDay(${i})">${i}</div>`;
+  }
+
+  const totalDays = w.days.length;
+  const total = totalDays * w.wage;
+  const final = total - w.advance;
+
+  document.getElementById("app").innerHTML = `
+    <div class="container">
+
+      <div class="header">
+        <div class="name" contenteditable oninput="updateName(this.innerText)">
+          ${w.name}
+        </div>
+        <div class="wage">
+          ค่าแรง/วัน<br>
+          <input type="number" value="${w.wage}" onchange="updateWage(this.value)"> ฿
+        </div>
+      </div>
+
+      <div class="month-box">
+        เดือน:
+        <input type="text" value="${w.month || ''}" onchange="updateMonth(this.value)">
+      </div>
+
+      <div class="days">${daysHTML}</div>
+
+      <div class="summary">
+        <div class="row">
+          <div>วันทำงาน</div>
+          <div>${totalDays} วัน</div>
+        </div>
+
+        <div class="row">
+          <div>${totalDays} × ${w.wage}</div>
+          <div class="blue">${total.toLocaleString()} ฿</div>
+        </div>
+
+        <div class="row">
+          <div>เบิกล่วงหน้า</div>
+          <div class="red">${w.advance} ฿</div>
+        </div>
+
+        <input type="number" value="${w.advance}" onchange="updateAdvance(this.value)">
+
+        <hr>
+
+        <div class="row">
+          <div>เงินสุทธิ</div>
+          <div class="green">${final.toLocaleString()} ฿</div>
+        </div>
+      </div>
+
+      <div class="nav">
+        <div class="btn" onclick="prev()">◀ ก่อนหน้า</div>
+        <div class="btn">${current+1}/${workers.length}</div>
+        <div class="btn" onclick="next()">ถัดไป ▶</div>
+      </div>
+
+      <div class="nav">
+        <div class="btn add" onclick="addWorker()">+ เพิ่มคน</div>
+      </div>
+
+    </div>
+  `;
+}
+
+function toggleDay(d){
+  const w = workers[current];
+  if(w.days.includes(d)){
+    w.days = w.days.filter(x=>x!==d);
+  } else {
+    w.days.push(d);
+  }
+  save();
+  render();
+}
+
+function updateAdvance(val){
+  workers[current].advance = Number(val);
+  save();
+  render();
+}
+
+function updateName(val){
+  workers[current].name = val;
+  save();
+}
+
+function updateWage(val){
+  workers[current].wage = Number(val);
+  save();
+  render();
+}
+
+function updateMonth(val){
+  workers[current].month = val;
+  save();
+}
+
+function addWorker(){
+  workers.push({name:"คนใหม่", wage:400, advance:0, days:[], month:""});
+  current = workers.length-1;
+  save();
+  render();
+}
+
+function next(){
+  if(current < workers.length-1){
+    current++;
+    render();
+  }
+}
+
+function prev(){
+  if(current > 0){
+    current--;
+    render();
+  }
+}
+
+render();
+</script>
+
+</body>
+</html>
